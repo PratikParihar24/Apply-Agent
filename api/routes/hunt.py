@@ -461,9 +461,15 @@ class StatusUpdateRequest(BaseModel):
     status: str
 
 @router.get("/api/applications")
-async def get_applications(current_user_id: str = Depends(get_current_user)):
+async def get_applications(full: bool = False, current_user_id: str = Depends(get_current_user)):
     db = get_db()
-    cursor = db.applications.find({"user_id": current_user_id}).sort("applied_at", -1)
+    projection = None if full else {
+        "tailored_resume": 0,
+        "cover_letter": 0,
+        "email_body": 0,
+        "fit_explanation": 0
+    }
+    cursor = db.applications.find({"user_id": current_user_id}, projection).sort("applied_at", -1)
     apps = await cursor.to_list(length=100)
     for app in apps:
         app["_id"] = str(app["_id"])
@@ -478,6 +484,32 @@ async def get_applications(current_user_id: str = Depends(get_current_user)):
                 if "timestamp" in h and isinstance(h["timestamp"], datetime):
                     h["timestamp"] = h["timestamp"].isoformat()
     return apps
+
+@router.get("/api/applications/detail/{application_id}")
+async def get_application_detail(application_id: str, current_user_id: str = Depends(get_current_user)):
+    db = get_db()
+    query = {"user_id": current_user_id}
+    try:
+        query["_id"] = ObjectId(application_id)
+    except Exception:
+        query["company_id"] = application_id
+
+    app = await db.applications.find_one(query)
+    if not app:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    app["_id"] = str(app["_id"])
+    if "applied_at" in app and isinstance(app["applied_at"], datetime):
+        app["applied_at"] = app["applied_at"].isoformat()
+    if "last_updated" in app and isinstance(app["last_updated"], datetime):
+        app["last_updated"] = app["last_updated"].isoformat()
+    if "sent_at" in app and isinstance(app["sent_at"], datetime):
+        app["applied_at"] = app["sent_at"].isoformat()
+    if "status_history" in app:
+        for h in app["status_history"]:
+            if "timestamp" in h and isinstance(h["timestamp"], datetime):
+                h["timestamp"] = h["timestamp"].isoformat()
+    return app
 
 @router.get("/api/applications/cron")
 async def get_applications_cron(current_user_id: str = Depends(get_current_user)):

@@ -1,4 +1,5 @@
 import os
+import certifi
 from motor.motor_asyncio import AsyncIOMotorClient
 from config.settings import MONGODB_URI, MONGODB_DB
 
@@ -14,7 +15,17 @@ def get_db():
 async def init_db():
     global client, db
     print(f"Connecting to MongoDB at: {MONGODB_URI} (DB: {MONGODB_DB})")
-    client = AsyncIOMotorClient(MONGODB_URI, serverSelectionTimeoutMS=5000)
+    
+    # Use certifi for TLS certificate verification on Windows / Atlas
+    kwargs = {
+        "serverSelectionTimeoutMS": 2500,
+        "connectTimeoutMS": 2500,
+        "socketTimeoutMS": 5000,
+    }
+    if MONGODB_URI.startswith("mongodb+srv") or "mongodb.net" in MONGODB_URI:
+        kwargs["tlsCAFile"] = certifi.where()
+
+    client = AsyncIOMotorClient(MONGODB_URI, **kwargs)
     db = client[MONGODB_DB]
     
     # Create indexes as required by the spec

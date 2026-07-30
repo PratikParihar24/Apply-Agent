@@ -64,17 +64,28 @@ const statusConfig = {
 
 function Home() {
   const { user } = useAuth();
-  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(() => {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const cached = sessionStorage.getItem("cache_analytics");
+      if (cached) {
+        try { return JSON.parse(cached); } catch (e) {}
+      }
+    }
+    return null;
+  });
+  const [loading, setLoading] = useState(() => !analytics);
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = async (silent = false) => {
     if (!user) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const data = await getAnalytics();
       setAnalytics(data);
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        sessionStorage.setItem("cache_analytics", JSON.stringify(data));
+      }
     } catch (e: any) {
-      toast.error(`Failed to load analytics: ${e.message || e}`);
+      if (!silent) toast.error(`Failed to load analytics: ${e.message || e}`);
     } finally {
       setLoading(false);
     }
@@ -82,7 +93,7 @@ function Home() {
 
   useEffect(() => {
     if (user) {
-      fetchAnalytics();
+      fetchAnalytics(Boolean(analytics));
     }
   }, [user]);
 
@@ -111,7 +122,7 @@ function Home() {
           </div>
           
           <button 
-            onClick={fetchAnalytics}
+            onClick={() => fetchAnalytics()}
             disabled={loading}
             className="flex items-center gap-2 rounded-card border border-cardborder bg-cardbg px-4 py-2 text-xs font-bold uppercase tracking-wider text-cream hover:bg-cardbg-hover transition-colors btn-ripple"
           >

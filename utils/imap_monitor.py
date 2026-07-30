@@ -56,50 +56,56 @@ async def check_replies_for_user(user_id: str):
         loop = asyncio.get_running_loop()
         
         def run_imap():
-            mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
-            mail.login(gmail_address, gmail_password)
-            mail.select("inbox")
-            
-            # Search inbox for emails received in the last 30 days
-            date_since = (datetime.now() - timedelta(days=30)).strftime("%d-%b-%Y")
-            status, response_data = mail.search(None, f'(SINCE "{date_since}")')
-            
-            if status != "OK":
-                print(f"IMAP Monitor: Search failed: {response_data}")
-                mail.logout()
-                return []
+            try:
+                import socket
+                socket.setdefaulttimeout(3.0)
+                mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+                mail.login(gmail_address, gmail_password)
+                mail.select("inbox")
                 
-            msg_ids = response_data[0].split()
-            print(f"IMAP Monitor: Found {len(msg_ids)} messages in last 30 days to scan.")
-            
-            matches = []
-            if msg_ids:
-                # Chunk msg_ids into batches of 100 to avoid buffer size/command limits
-                batch_size = 100
-                for i in range(0, len(msg_ids), batch_size):
-                    batch = msg_ids[i:i+batch_size]
-                    id_sequence = b",".join(batch).decode('utf-8')
-                    status, fetch_data = mail.fetch(id_sequence, "(BODY[HEADER.FIELDS (IN-REPLY-TO REFERENCES)])")
-                    if status == "OK" and fetch_data:
-                        for response_part in fetch_data:
-                            if isinstance(response_part, tuple):
-                                raw_header = response_part[1]
-                                if not raw_header:
-                                    continue
-                                msg = email.message_from_bytes(raw_header)
-                                in_reply_to = msg.get("In-Reply-To", "") or ""
-                                references = msg.get("References", "") or ""
-                                
-                                referenced_ids = re.findall(r'<([^>]+)>', in_reply_to + " " + references)
-                                for ref_id in referenced_ids:
-                                    ref_id_clean = ref_id.strip()
-                                    if ref_id_clean in app_map:
-                                        matches.append(ref_id_clean)
-                                        break
+                # Search inbox for emails received in the last 30 days
+                date_since = (datetime.now() - timedelta(days=30)).strftime("%d-%b-%Y")
+                status, response_data = mail.search(None, f'(SINCE "{date_since}")')
+                
+                if status != "OK":
+                    print(f"IMAP Monitor: Search failed: {response_data}")
+                    mail.logout()
+                    return []
+                    
+                msg_ids = response_data[0].split()
+                print(f"IMAP Monitor: Found {len(msg_ids)} messages in last 30 days to scan.")
+                
+                matches = []
+                if msg_ids:
+                    # Chunk msg_ids into batches of 100 to avoid buffer size/command limits
+                    batch_size = 100
+                    for i in range(0, len(msg_ids), batch_size):
+                        batch = msg_ids[i:i+batch_size]
+                        id_sequence = b",".join(batch).decode('utf-8')
+                        status, fetch_data = mail.fetch(id_sequence, "(BODY[HEADER.FIELDS (IN-REPLY-TO REFERENCES)])")
+                        if status == "OK" and fetch_data:
+                            for response_part in fetch_data:
+                                if isinstance(response_part, tuple):
+                                    raw_header = response_part[1]
+                                    if not raw_header:
+                                        continue
+                                    msg = email.message_from_bytes(raw_header)
+                                    in_reply_to = msg.get("In-Reply-To", "") or ""
+                                    references = msg.get("References", "") or ""
                                     
-            mail.close()
-            mail.logout()
-            return matches
+                                    referenced_ids = re.findall(r'<([^>]+)>', in_reply_to + " " + references)
+                                    for ref_id in referenced_ids:
+                                        ref_id_clean = ref_id.strip()
+                                        if ref_id_clean in app_map:
+                                            matches.append(ref_id_clean)
+                                            break
+                                        
+                mail.close()
+                mail.logout()
+                return matches
+            except Exception as ex:
+                print(f"IMAP Monitor: Connection/Network issue ({ex}). Skipping check.")
+                return []
 
         matches = await loop.run_in_executor(None, run_imap)
         

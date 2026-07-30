@@ -13,7 +13,16 @@ from api.routes.resume import router as resume_router
 from api.routes.community import router as community_router
 from api.routes.settings import router as settings_router
 from api.routes.analytics import router as analytics_router
-app = FastAPI()
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    if not os.getenv("RESEND_API_KEY"):
+        print("WARNING: RESEND_API_KEY not set — email sending will fail.")
+    yield
+
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -23,11 +32,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-async def startup_event():
-    await init_db()
-    if not os.getenv("RESEND_API_KEY"):
-        print("WARNING: RESEND_API_KEY not set — email sending will fail.")
+from fastapi.middleware.gzip import GZipMiddleware
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+from fastapi import Request
+import time
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    process_time = (time.time() - start_time) * 1000
+    print(f"INFO:     {request.client.host if request.client else 'client'} - \"{request.method} {request.url.path}\" {response.status_code} ({process_time:.2f}ms)", flush=True)
+    return response
 
 # Include routers
 app.include_router(auth_router)
@@ -74,9 +91,6 @@ from pydantic import BaseModel
 
 @app.get("/api/user/profile")
 def get_user_profile():
-    from dotenv import load_dotenv
-    env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.env'))
-    load_dotenv(env_path)
     return {"email": os.getenv("GMAIL_ADDRESS", "")}
 
 class FeedbackRequest(BaseModel):

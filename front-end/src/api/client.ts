@@ -120,9 +120,16 @@ export const deleteSettingsField = async (fieldName: string): Promise<any> => {
     });
 };
 
-export const getApplications = async (): Promise<any> => {
+export const getApplications = async (full: boolean = false): Promise<any> => {
     if (USE_MOCK) return mockClient.getApplications();
-    return apiCall("/api/applications", {
+    return apiCall(`/api/applications${full ? "?full=true" : ""}`, {
+        method: "GET"
+    });
+};
+
+export const getApplicationDetail = async (applicationId: string): Promise<any> => {
+    if (USE_MOCK) return mockClient.getApplications().then((apps: any[]) => apps.find(a => a._id === applicationId));
+    return apiCall(`/api/applications/detail/${applicationId}`, {
         method: "GET"
     });
 };

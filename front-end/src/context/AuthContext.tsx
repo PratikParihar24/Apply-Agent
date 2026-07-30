@@ -56,8 +56,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
         
+        // Immediately stop blocking UI if we have cached token/user
+        setLoading(false);
+
         try {
-          // Fetch fresh user data from backend
+          // Fetch fresh user data from backend silently in the background
           const userData = await apiCall("/api/auth/me", {
             method: "GET",
           });
@@ -73,11 +76,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(userData);
           localStorage.setItem("user", JSON.stringify(userData));
         } catch (error) {
-          console.error("Auth initialization failed, clearing token", error);
+          console.error("Auth background validation failed, clearing token", error);
           logout();
         }
+      } else {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     initializeAuth();

@@ -290,7 +290,6 @@ class SearchAgent:
     def _search_google(self, query: str, num: int = 10) -> list[dict]:
         from config.settings import GOOGLE_CSE_API_KEY, GOOGLE_CSE_ID
         if not GOOGLE_CSE_API_KEY or not GOOGLE_CSE_ID:
-            print("Google CSE API key or ID not configured.")
             return []
         try:
             url = "https://www.googleapis.com/customsearch/v1"
@@ -322,7 +321,6 @@ class SearchAgent:
     def _search_bing(self, query: str, num: int = 10) -> list[dict]:
         from config.settings import BING_SEARCH_API_KEY
         if not BING_SEARCH_API_KEY:
-            print("Bing Search API key not configured.")
             return []
         try:
             url = "https://api.bing.microsoft.com/v7.0/search"
@@ -352,16 +350,24 @@ class SearchAgent:
         return []
 
     def _unified_search(self, query: str, num: int = 10, location: str = "") -> list[dict]:
-        # Google CSE -> Bing -> DDGS
-        results = self._search_google(query, num)
-        if results:
-            return results
-            
-        results = self._search_bing(query, num)
-        if results:
-            return results
-            
-        print("Falling back to DDGS...")
+        from config.settings import GOOGLE_CSE_API_KEY, GOOGLE_CSE_ID, BING_SEARCH_API_KEY
+        
+        has_google = bool(GOOGLE_CSE_API_KEY and GOOGLE_CSE_ID)
+        has_bing = bool(BING_SEARCH_API_KEY)
+
+        # 1. Try Google CSE if configured
+        if has_google:
+            results = self._search_google(query, num)
+            if results:
+                return results
+
+        # 2. Try Bing Search if configured
+        if has_bing:
+            results = self._search_bing(query, num)
+            if results:
+                return results
+
+        # 3. Quick fallback directly to DDGS
         ddgs_query = query
         if location:
             ddgs_query += f' site:in OR "{location}"'

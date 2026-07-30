@@ -10,7 +10,7 @@ from utils.encryption import decrypt
 
 _ollama_status_cache = {}
 
-def check_ollama_cached(url: str, timeout: float = 2.0) -> bool:
+def check_ollama_cached(url: str, timeout: float = 1.0) -> bool:
     global _ollama_status_cache
     now = time.time()
     cache_entry = _ollama_status_cache.get(url)

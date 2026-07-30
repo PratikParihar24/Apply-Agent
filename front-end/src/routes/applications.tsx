@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { 
   getApplications, 
+  getApplicationDetail,
   updateApplicationStatus, 
   deleteApplication, 
   checkReplies 
@@ -64,31 +65,58 @@ const statusBadges = {
 };
 
 function ApplicationsPage() {
-  const [applications, setApplications] = useState<Application[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [applications, setApplications] = useState<Application[]>(() => {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      const cached = sessionStorage.getItem("cache_applications");
+      if (cached) {
+        try { return JSON.parse(cached); } catch (e) {}
+      }
+    }
+    return [];
+  });
+  const [loading, setLoading] = useState(() => applications.length === 0);
   const [polling, setPolling] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
 
+  const handleSelectApp = async (app: Application) => {
+    setSelectedApp(app);
+    if (!app.cover_letter && !app.tailored_resume) {
+      try {
+        const fullDetail = await getApplicationDetail(app._id);
+        if (fullDetail) {
+          setSelectedApp(fullDetail);
+          setApplications(prev => prev.map(a => a._id === app._id ? { ...a, ...fullDetail } : a));
+        }
+      } catch (e) {
+        console.error("Failed to load application detail", e);
+      }
+    }
+  };
+
   const fetchApps = async (silent = false) => {
-    if (!silent) setLoading(true);
+    if (!silent && applications.length === 0) setLoading(true);
     try {
       const data = await getApplications();
       setApplications(data);
-      // Keep selected app in sync if it is open
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        sessionStorage.setItem("cache_applications", JSON.stringify(data));
+      }
       if (selectedApp) {
         const updated = data.find((a: Application) => a._id === selectedApp._id);
-        if (updated) setSelectedApp(updated);
+        if (updated) {
+          setSelectedApp(prev => prev ? { ...updated, ...prev } : updated);
+        }
       }
     } catch (e: any) {
-      toast.error(`Failed to fetch applications: ${e.message || e}`);
+      if (!silent) toast.error(`Failed to fetch applications: ${e.message || e}`);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchApps();
+    fetchApps(applications.length > 0);
   }, []);
 
   const handleStatusChange = async (appId: string, companyId: string, newStatus: any) => {
@@ -226,7 +254,7 @@ function ApplicationsPage() {
                     <tr key={app._id} className="hover:bg-white/[0.02] transition-colors">
                       <td className="px-6 py-4 font-bold text-cream">
                         <button 
-                          onClick={() => setSelectedApp(app)} 
+                          onClick={() => handleSelectApp(app)} 
                           className="hover:underline text-left font-bold text-cream focus:outline-none transition-all hover:text-terracotta"
                         >
                           {app.company_name}
@@ -252,7 +280,7 @@ function ApplicationsPage() {
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-3">
                           <button
-                            onClick={() => setSelectedApp(app)}
+                            onClick={() => handleSelectApp(app)}
                             className="text-mutedtext hover:text-cream transition-colors p-1"
                             title="View details"
                           >
@@ -298,7 +326,7 @@ function ApplicationsPage() {
                     <div>
                       <h3 className="font-bold text-cream text-base">
                         <button 
-                          onClick={() => setSelectedApp(app)} 
+                          onClick={() => handleSelectApp(app)} 
                           className="hover:underline text-left font-bold text-cream focus:outline-none transition-all hover:text-terracotta"
                         >
                           {app.company_name}
