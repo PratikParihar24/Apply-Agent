@@ -76,19 +76,20 @@ def enrich_company(company: dict) -> dict:
 
         company_domain = urlparse(website).netloc.replace('www.', '').lower()
         
-        # We will attempt to scrape: Homepage, /contact, /about
+        # We will attempt to scrape Homepage, and only probe /contact or /about if email/description missing
         urls_to_scrape = [website]
-        for path in ["/contact", "/about"]:
-            urls_to_scrape.append(urljoin(website, path))
+        if not enriched_data["hr_email"] or not enriched_data["company_description"]:
+            for path in ["/contact", "/about"]:
+                urls_to_scrape.append(urljoin(website, path))
 
-        emails_found = []
-        career_links = []
-        descriptions = []
+        emails_found = [enriched_data["hr_email"]] if enriched_data["hr_email"] else []
+        career_links = [enriched_data["career_page"]] if enriched_data["career_page"] else []
+        descriptions = [enriched_data["company_description"]] if enriched_data["company_description"] else []
 
-        # Probe homepage and common pages
+        # Probe homepage and common pages with tight 2.5s timeout
         for url in urls_to_scrape:
             try:
-                r = requests.get(url, headers=headers, timeout=5)
+                r = requests.get(url, headers=headers, timeout=2.5)
                 if r.status_code == 200:
                     soup = BeautifulSoup(r.text, 'html.parser')
 

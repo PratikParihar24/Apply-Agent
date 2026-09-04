@@ -941,10 +941,10 @@ function GeneratingCard({ card, onSkip, index }: { card: Card; onSkip: (id: numb
     >
       <button
         onClick={() => onSkip(card.id)}
-        className="absolute top-4 right-4 text-mutedtext hover:text-cream opacity-0 group-hover:opacity-100 transition-opacity"
-        title="Abort generation"
+        className="absolute top-4 right-4 text-mutedtext hover:text-cream opacity-60 hover:opacity-100 transition-opacity p-1"
+        title="Cancel generation"
       >
-        <X size={14} />
+        <X size={16} />
       </button>
       <div className="mb-3 flex items-start justify-between gap-2 pr-5">
         <div className="min-w-0">

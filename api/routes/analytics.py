@@ -20,7 +20,8 @@ async def get_analytics(current_user_id: str = Depends(get_current_user)):
     pipeline_recent = [
         {"$match": {"user_id": current_user_id}},
         {"$sort": {"applied_at": -1}},
-        {"$limit": 1}
+        {"$limit": 1},
+        {"$project": {"applied_at": 1}}
     ]
     
     thirty_days_ago = datetime.utcnow() - timedelta(days=30)

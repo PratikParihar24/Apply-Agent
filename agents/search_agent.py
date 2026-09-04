@@ -171,10 +171,10 @@ class SearchAgent:
             target_url = urljoin(url, "/about")
 
         try:
-            response = requests.get(target_url, timeout=5, headers=headers)
+            response = requests.get(target_url, timeout=2.5, headers=headers)
             # If /about returns 404, fallback to main url
             if response.status_code != 200 and target_url != url:
-                response = requests.get(url, timeout=5, headers=headers)
+                response = requests.get(url, timeout=2.5, headers=headers)
             
             if response.status_code == 200:
                 soup = BeautifulSoup(response.text, 'html.parser')
@@ -350,40 +350,27 @@ class SearchAgent:
         return []
 
     def _unified_search(self, query: str, num: int = 10, location: str = "") -> list[dict]:
-        from config.settings import GOOGLE_CSE_API_KEY, GOOGLE_CSE_ID, BING_SEARCH_API_KEY
-        
-        has_google = bool(GOOGLE_CSE_API_KEY and GOOGLE_CSE_ID)
-        has_bing = bool(BING_SEARCH_API_KEY)
-
-        # 1. Try Google CSE if configured
-        if has_google:
-            results = self._search_google(query, num)
-            if results:
-                return results
-
-        # 2. Try Bing Search if configured
-        if has_bing:
-            results = self._search_bing(query, num)
-            if results:
-                return results
-
-        # 3. Quick fallback directly to DDGS
         ddgs_query = query
         if location:
             ddgs_query += f' site:in OR "{location}"'
-        try:
-            with DDGS() as ddgs:
-                ddgs_res = list(ddgs.text(ddgs_query, max_results=num))
-                return [
-                    {
-                        "title": r.get("title", ""),
-                        "link": r.get("href", ""),
-                        "snippet": r.get("body", "")
-                    }
-                    for r in ddgs_res
-                ]
-        except Exception as e:
-            print(f"Warning: DDGS fallback failed: {e}")
+
+        max_attempts = 3
+        for attempt in range(max_attempts):
+            try:
+                with DDGS() as ddgs:
+                    ddgs_res = list(ddgs.text(ddgs_query, max_results=num))
+                    return [
+                        {
+                            "title": r.get("title", ""),
+                            "link": r.get("href", ""),
+                            "snippet": r.get("body", "")
+                        }
+                        for r in ddgs_res
+                    ]
+            except Exception as e:
+                print(f"Warning: DDGS search attempt {attempt + 1} failed for '{ddgs_query}': {e}")
+                if attempt < max_attempts - 1:
+                    time.sleep(1.5 * (attempt + 1))
         return []
 
     def search_stream(self, role: str, location: str, resume_summary_text: str, on_result_callback, company_type: str = "any", company_size: str = "any"):
@@ -505,8 +492,11 @@ class SearchAgent:
             except Exception as e:
                 print(f"Exception for search query '{query}': {e}")
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
-            futures = [executor.submit(_run_query, q) for q in queries]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            futures = []
+            for q in queries:
+                futures.append(executor.submit(_run_query, q))
+                time.sleep(0.5)
             concurrent.futures.wait(futures)
 
 if __name__ == '__main__':

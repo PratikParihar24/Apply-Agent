@@ -18,9 +18,13 @@ async def init_db():
     
     # Use certifi for TLS certificate verification on Windows / Atlas
     kwargs = {
-        "serverSelectionTimeoutMS": 2500,
-        "connectTimeoutMS": 2500,
-        "socketTimeoutMS": 5000,
+        "serverSelectionTimeoutMS": 10000,
+        "connectTimeoutMS": 10000,
+        "socketTimeoutMS": 15000,
+        "maxPoolSize": 50,
+        "minPoolSize": 5,
+        "maxIdleTimeMS": 45000,
+        "waitQueueTimeoutMS": 10000,
     }
     if MONGODB_URI.startswith("mongodb+srv") or "mongodb.net" in MONGODB_URI:
         kwargs["tlsCAFile"] = certifi.where()
@@ -31,15 +35,13 @@ async def init_db():
     # Create indexes as required by the spec
     try:
         await db.users.create_index("email", unique=True)
-        await db.resumes.create_index("user_id")
-        await db.hunt_sessions.create_index("user_id")
-        await db.companies.create_index([("hunt_id", 1), ("user_id", 1)])
+        await db.resumes.create_index([("user_id", 1), ("is_active", 1)])
+        await db.hunt_sessions.create_index([("user_id", 1), ("created_at", -1)])
+        await db.companies.create_index([("user_id", 1), ("hunt_id", 1)])
         await db.community_posts.create_index([("created_at", -1)])
-        await db.applications.create_index("user_id")
-        await db.users.create_index("gmail_address")
-        await db.users.create_index("hunt_preferences")
-        await db.applications.create_index("status")
         await db.applications.create_index([("user_id", 1), ("applied_at", -1)])
+        await db.applications.create_index("status")
+        await db.users.create_index("gmail_address")
         print("Database collections and indexes initialized successfully.")
     except Exception as e:
         print(f"WARNING: Failed to initialize MongoDB indexes: {e}")

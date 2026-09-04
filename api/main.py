@@ -15,11 +15,16 @@ from api.routes.settings import router as settings_router
 from api.routes.analytics import router as analytics_router
 from contextlib import asynccontextmanager
 
+from core.embedder import get_embedder
+import asyncio
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
     if not os.getenv("RESEND_API_KEY"):
         print("WARNING: RESEND_API_KEY not set — email sending will fail.")
+    # Warm up SentenceTransformer model asynchronously in background thread
+    asyncio.get_running_loop().run_in_executor(None, get_embedder)
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -36,7 +41,23 @@ from fastapi.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
 from fastapi import Request
+from fastapi.responses import JSONResponse
 import time
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    print(f"ERROR: Unhandled exception processing request {request.method} {request.url.path}: {exc}")
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False,
+            "error": {
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "An unexpected error occurred. Please try again or check server logs.",
+                "details": str(exc) if os.getenv("DEBUG") == "true" else None
+            }
+        }
+    )
 
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
@@ -81,10 +102,22 @@ from fastapi import Depends
 async def get_llm_status(current_user_id: str = Depends(get_current_user_optional)):
     settings = {}
     if current_user_id:
-        db = get_db()
-        user = await db.users.find_one({"_id": ObjectId(current_user_id)})
-        if user:
-            settings = user
+        try:
+            db = get_db()
+            user = await db.users.find_one(
+                {"_id": ObjectId(current_user_id)},
+                {
+                    "preferred_llm": 1,
+                    "ollama_url": 1,
+                    "gemini_api_key": 1,
+                    "groq_api_key": 1,
+                    "openrouter_api_key": 1,
+                }
+            )
+            if user:
+                settings = user
+        except Exception as e:
+            print(f"Warning: /api/llm/status failed to fetch user settings from DB: {e}")
     return get_active_llm_info(settings)
 
 from pydantic import BaseModel

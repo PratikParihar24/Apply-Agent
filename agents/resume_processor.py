@@ -35,12 +35,36 @@ class ResumeProcessor:
             )
         return self._collection
 
-    def _extract_text(self, pdf_path: str) -> str:
-        """Extracts text using pypdf, falls back to pdfplumber, then pymupdf."""
+    def _extract_text(self, file_path: str) -> str:
+        """Extracts text from PDF (pypdf -> pdfplumber -> pymupdf -> vision OCR) or DOCX files."""
         text = ""
+
+        # Handle DOCX files (starts with PK zip magic bytes or .docx extension)
+        try:
+            with open(file_path, "rb") as f:
+                header = f.read(4)
+            if header == b"PK\x03\x04" or file_path.lower().endswith(".docx"):
+                import zipfile
+                import xml.etree.ElementTree as ET
+                with zipfile.ZipFile(file_path) as z:
+                    xml_content = z.read("word/document.xml")
+                tree = ET.fromstring(xml_content)
+                namespaces = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+                paragraphs = []
+                for p in tree.iterfind(".//w:p", namespaces):
+                    p_text = "".join(node.text for node in p.iterfind(".//w:t", namespaces) if node.text)
+                    if p_text:
+                        paragraphs.append(p_text)
+                docx_text = "\n".join(paragraphs)
+                if len(docx_text.strip()) >= 50:
+                    return docx_text
+        except Exception as e:
+            print(f"DOCX extraction attempted/failed: {e}")
+
+        # Standard PDF text extraction: pypdf
         try:
             import pypdf
-            with open(pdf_path, "rb") as f:
+            with open(file_path, "rb") as f:
                 reader = pypdf.PdfReader(f)
                 for page in reader.pages:
                     page_text = page.extract_text()
@@ -54,7 +78,7 @@ class ResumeProcessor:
             text = "" # Reset text
             try:
                 import pdfplumber
-                with pdfplumber.open(pdf_path) as pdf:
+                with pdfplumber.open(file_path) as pdf:
                     for page in pdf.pages:
                         page_text = page.extract_text()
                         if page_text:
@@ -67,13 +91,39 @@ class ResumeProcessor:
             text = "" # Reset text
             try:
                 import fitz
-                doc = fitz.open(pdf_path)
+                doc = fitz.open(file_path)
                 text = '\n'.join([page.get_text() for page in doc])
             except Exception as e:
                 print(f"pymupdf extraction failed: {e}")
 
+        # Final Fallback: Vector-rendered / Scanned PDF OCR using Gemini Vision
         if len(text.strip()) < 100:
-            raise ValueError('Could not extract text from PDF. The file may be scanned or corrupted.')
+            print("Falling back to Vision OCR for scanned/outlined PDF...")
+            try:
+                import fitz
+                import google.generativeai as genai
+                from config.settings import GEMINI_API_KEY
+                api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or GEMINI_API_KEY
+                if api_key:
+                    genai.configure(api_key=api_key)
+                    model = genai.GenerativeModel("gemini-2.5-flash")
+                    doc = fitz.open(file_path)
+                    ocr_pages = []
+                    for page_idx, page in enumerate(doc):
+                        pix = page.get_pixmap(dpi=150)
+                        img_bytes = pix.tobytes("png")
+                        res = model.generate_content([
+                            {"mime_type": "image/png", "data": img_bytes},
+                            "Transcribe all text from this resume page accurately in plain text, preserving headings and line breaks."
+                        ])
+                        if res and res.text:
+                            ocr_pages.append(res.text)
+                    text = "\n\n".join(ocr_pages)
+            except Exception as e:
+                print(f"Vision OCR fallback failed: {e}")
+
+        if len(text.strip()) < 100:
+            raise ValueError('Could not extract text from PDF. The file may be scanned, encrypted, or corrupted.')
                 
         return text
 

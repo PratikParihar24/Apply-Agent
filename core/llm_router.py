@@ -10,11 +10,11 @@ from utils.encryption import decrypt
 
 _ollama_status_cache = {}
 
-def check_ollama_cached(url: str, timeout: float = 1.0) -> bool:
+def check_ollama_cached(url: str, timeout: float = 0.3) -> bool:
     global _ollama_status_cache
     now = time.time()
     cache_entry = _ollama_status_cache.get(url)
-    if cache_entry and (now - cache_entry["last_checked"] < 15.0):
+    if cache_entry and (now - cache_entry["last_checked"] < 60.0):
         return cache_entry["available"]
         
     available = False
@@ -58,11 +58,11 @@ def get_llm(user_settings: dict = None):
         
         if not api_key: return None
         return ChatGoogleGenerativeAI(
-            model="gemini-1.5-flash", 
+            model="gemini-2.5-flash", 
             google_api_key=api_key, 
             temperature=0.4, 
             max_output_tokens=2048,
-            timeout=5
+            timeout=10
         )
 
     def try_groq():
@@ -70,13 +70,19 @@ def get_llm(user_settings: dict = None):
         user_key = decrypt(encrypted_key) if encrypted_key else None
         api_key = user_key or GROQ_API_KEY
         if not api_key: return None
-        return ChatGroq(
-            model="llama-3.1-8b-instant",
-            groq_api_key=api_key,
-            temperature=0.4,
-            max_tokens=2048,
-            timeout=5
-        )
+        # Use available production models on Groq
+        for model_candidate in ["openai/gpt-oss-20b", "groq/compound-mini", "llama-3.1-8b-instant"]:
+            try:
+                return ChatGroq(
+                    model=model_candidate,
+                    groq_api_key=api_key,
+                    temperature=0.4,
+                    max_tokens=2048,
+                    timeout=8
+                )
+            except Exception:
+                continue
+        return None
 
     def try_openrouter():
         encrypted_key = settings.get("openrouter_api_key")

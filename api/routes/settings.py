@@ -23,7 +23,7 @@ class SettingsUpdate(BaseModel):
 @router.get("/api/settings")
 async def get_settings(current_user_id: str = Depends(get_current_user)):
     db = get_db()
-    user = await db.users.find_one({"_id": ObjectId(current_user_id)})
+    user = await db.users.find_one({"_id": ObjectId(current_user_id)}, {"hashed_password": 0})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
         

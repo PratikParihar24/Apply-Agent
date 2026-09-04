@@ -10,6 +10,8 @@ import threading
 import json
 import asyncio
 import os
+import time
+import concurrent.futures
 from fastapi import Request
 from svix.webhooks import Webhook, WebhookVerificationError
 from utils.encryption import decrypt
@@ -30,6 +32,7 @@ router = APIRouter(tags=["hunt"])
 # Keep the hunt stream queues in-memory
 hunt_queues = {}
 resume_processor = ResumeProcessor()
+ENRICHMENT_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=2)
 
 class SearchRequest(BaseModel):
     role: str
@@ -50,9 +53,8 @@ class SendRequest(BaseModel):
 @router.get("/api/hunt/preferences")
 async def get_hunt_preferences(current_user_id: str = Depends(get_current_user)):
     db = get_db()
-    user = await db.users.find_one({"_id": ObjectId(current_user_id)})
+    user = await db.users.find_one({"_id": ObjectId(current_user_id)}, {"hunt_preferences": 1})
     if user and "hunt_preferences" in user:
-        # Convert any potential ObjectID to string if inside (but it should be clean json)
         return user["hunt_preferences"]
     return {}
 
@@ -176,7 +178,8 @@ async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_
                     except Exception as ex:
                         print(f"Error in background enrichment: {ex}")
 
-                threading.Thread(target=run_enrichment, args=(company.copy(), company_id)).start()
+                # Start background enrichment using a bounded worker pool (max 2 concurrent) to prevent socket starvation
+                ENRICHMENT_EXECUTOR.submit(run_enrichment, company.copy(), company_id)
                 
         try:
             if request.mode == "job_listings":
@@ -250,9 +253,13 @@ async def generate_materials(company_id: str, request: GenerateRequest = None, c
 
     candidate_name = user.get("name") if user else None
 
-    # Scrape company description
-    company_description = ""
-    if company.get("website"):
+    print(f"\n[GENERATE] Starting material generation for company: {company.get('company')} (ID: {company_id})", flush=True)
+    t_start = time.time()
+
+    # Step 1: Scrape company description only if not already present
+    company_description = company.get("company_description") or ""
+    if not company_description and company.get("website"):
+        print(f"[GENERATE] Step 1/3: Scraping company description from {company.get('website')}...", flush=True)
         try:
             search_agent = SearchAgent()
             company_description = search_agent._scrape_company_description(company.get("website"))
@@ -262,12 +269,22 @@ async def generate_materials(company_id: str, request: GenerateRequest = None, c
                     {"$set": {"company_description": company_description}}
                 )
                 company["company_description"] = company_description
+                print(f"[GENERATE] Scraped description ({len(company_description)} chars)", flush=True)
         except Exception as e:
-            print(f"Warning: Failed to scrape company description: {e}")
+            print(f"[GENERATE] Warning: Failed to scrape company description: {e}", flush=True)
+    else:
+        print("[GENERATE] Step 1/3: Using existing company description.", flush=True)
             
+    # Step 2: Tailor resume
+    print("[GENERATE] Step 2/3: Tailoring resume bullets with TailorAgent...", flush=True)
+    t_tailor = time.time()
     tailor_agent = TailorAgent(user_settings)
     tailored_resume = tailor_agent.tailor(company, resume_processor, rewrite=True)
+    print(f"[GENERATE] Resume tailored in {time.time() - t_tailor:.2f}s (Provider: {tailor_agent.provider})", flush=True)
     
+    # Step 3: Writer agent
+    print("[GENERATE] Step 3/3: Generating Cover Letter, Subject and Email Body with WriterAgent...", flush=True)
+    t_write = time.time()
     writer_agent = WriterAgent(user_settings)
     
     # Retrieve writing style from the associated hunt session
@@ -278,7 +295,7 @@ async def generate_materials(company_id: str, request: GenerateRequest = None, c
             if hunt_session:
                 writing_style = hunt_session.get("writing_style", "casual")
         except Exception as e:
-            print(f"Warning: Failed to fetch hunt session for writing style: {e}")
+            print(f"[GENERATE] Warning: Failed to fetch hunt session for writing style: {e}", flush=True)
 
     custom_inst = request.custom_instructions if request else None
     
@@ -291,12 +308,11 @@ async def generate_materials(company_id: str, request: GenerateRequest = None, c
         candidate_name=candidate_name,
         writing_style=writing_style
     )
+    print(f"[GENERATE] Content generated in {time.time() - t_write:.2f}s (Provider: {writer_agent.provider})", flush=True)
     
     cover_letter = result.get("cover_letter", "")
     email_body = result.get("email_body", "")
     subject = result.get("subject", "")
-    
-    # Save the generated content back to the companies collection
     llm_provider = result.get("llm_provider", "unknown")
     
     # Save the generated content back to the companies collection
@@ -311,6 +327,9 @@ async def generate_materials(company_id: str, request: GenerateRequest = None, c
             "status": "generated"
         }}
     )
+    
+    total_elapsed = time.time() - t_start
+    print(f"[GENERATE] SUCCESS! Total time: {total_elapsed:.2f}s for {company.get('company')}\n", flush=True)
     
     return {
         "cover_letter": cover_letter,

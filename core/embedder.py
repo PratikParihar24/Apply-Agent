@@ -1,9 +1,18 @@
+import os
 from config.settings import EMBEDDING_MODEL
+
+# Suppress Hugging Face download checks and warnings
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 class Embedder:
     def __init__(self, model_name=EMBEDDING_MODEL):
         from sentence_transformers import SentenceTransformer
-        self.model = SentenceTransformer(model_name)
+        # Try loading from local HuggingFace cache first for instantaneous startup (0.2s)
+        try:
+            self.model = SentenceTransformer(model_name, local_files_only=True)
+        except Exception:
+            # Fallback to standard download if not yet in cache
+            self.model = SentenceTransformer(model_name)
 
     def embed_text(self, text: str) -> list[float]:
         """Embed a single text string."""
