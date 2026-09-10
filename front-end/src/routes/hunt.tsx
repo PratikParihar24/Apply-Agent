@@ -5,6 +5,7 @@ import {
   getStatus,
   uploadResume,
   startHunt,
+  stopActiveHunt,
   generateForCompany,
   sendApplication,
   getHuntPreferences,
@@ -176,6 +177,25 @@ function HuntPage() {
   const [popupCardId, setPopupCardId] = useState<string | number | null>(null);
   const [showResetModal, setShowResetModal] = useState(false);
   const indexRef = useRef(0);
+  const activeGenerationsRef = useRef<Map<string | number, AbortController>>(new Map());
+
+  const abortAllGenerations = () => {
+    activeGenerationsRef.current.forEach((controller) => {
+      try {
+        controller.abort();
+      } catch (e) {
+        // ignore
+      }
+    });
+    activeGenerationsRef.current.clear();
+  };
+
+  useEffect(() => {
+    return () => {
+      // Clean up any ongoing generations when component unmounts
+      abortAllGenerations();
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('agentapply_hunt_state', JSON.stringify(cards));
@@ -223,8 +243,17 @@ function HuntPage() {
     setPreGenModal({ id: "", open: false, instructions: "" });
     setPopupCardId(null);
     updateCard(id, { status: "generating" });
+
+    // Abort previous generation for this card if one exists
+    if (activeGenerationsRef.current.has(id)) {
+      activeGenerationsRef.current.get(id)?.abort();
+    }
+    const controller = new AbortController();
+    activeGenerationsRef.current.set(id, controller);
+
     try {
-      const result = await generateForCompany(String(id), instructions || undefined);
+      const result = await generateForCompany(String(id), instructions || undefined, controller.signal);
+      activeGenerationsRef.current.delete(id);
       updateCard(id, {
         status: "ready",
         coverLetter: result.cover_letter || "",
@@ -234,7 +263,12 @@ function HuntPage() {
         llm_provider: result.llm_provider || "unknown",
       });
     } catch (error) {
-      const e = error as Error;
+      activeGenerationsRef.current.delete(id);
+      const e = error as any;
+      if (e?.name === "AbortError" || e?.message?.includes("aborted")) {
+        // Request was deliberately cancelled by new hunt/reset
+        return;
+      }
       toast.error(`Generation failed: ${e.message}`);
       updateCard(id, { status: "searching" }); // revert on error
     }
@@ -270,6 +304,13 @@ function HuntPage() {
   };
 
   const handleReset = () => {
+    // 1. Terminate any active SSE stream and notify backend to halt search thread
+    stopActiveHunt();
+
+    // 2. Abort all in-flight AI generation calls
+    abortAllGenerations();
+
+    // 3. Clear local storage and state
     localStorage.removeItem('agentapply_hunt_state');
     localStorage.removeItem('agentapply_hunt_role');
     localStorage.removeItem('agentapply_hunt_location');
@@ -284,6 +325,17 @@ function HuntPage() {
   const handleStart = async () => {
     if (isStarting) return;
     setIsStarting(true);
+
+    // 1. Stop previous SSE stream and backend search threads
+    stopActiveHunt();
+
+    // 2. Abort any previous in-flight AI generations
+    abortAllGenerations();
+
+    // 3. Clear existing cards for the new hunt
+    setCards([]);
+    indexRef.current = 0;
+
     try {
       const res = await startHunt(
         brief.targetRole,

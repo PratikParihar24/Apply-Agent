@@ -31,8 +31,39 @@ router = APIRouter(tags=["hunt"])
 
 # Keep the hunt stream queues in-memory
 hunt_queues = {}
+# Track active hunts per user: {user_id: {"stop_event": threading.Event, "job_id": str, "hunt_id": str}}
+user_active_hunts = {}
 resume_processor = ResumeProcessor()
 ENRICHMENT_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=2)
+
+async def stop_user_hunt(user_id: str, db=None):
+    """Cancels any running search thread, terminates SSE stream, and marks hunt session stopped."""
+    active = user_active_hunts.pop(user_id, None)
+    if not active:
+        return
+    
+    stop_event = active.get("stop_event")
+    job_id = active.get("job_id")
+    hunt_id = active.get("hunt_id")
+
+    if stop_event:
+        stop_event.set()
+
+    if job_id and job_id in hunt_queues:
+        try:
+            # Signal the SSE stream to cleanly finish
+            hunt_queues[job_id].put({"status": "done", "stopped": True})
+        except Exception:
+            pass
+
+    if db and hunt_id:
+        try:
+            await db.hunt_sessions.update_one(
+                {"_id": ObjectId(hunt_id), "status": "started"},
+                {"$set": {"status": "stopped"}}
+            )
+        except Exception as e:
+            print(f"Error marking hunt_session stopped: {e}")
 
 class SearchRequest(BaseModel):
     role: str
@@ -58,10 +89,19 @@ async def get_hunt_preferences(current_user_id: str = Depends(get_current_user))
         return user["hunt_preferences"]
     return {}
 
+@router.post("/api/hunt/stop")
+async def stop_hunt_endpoint(current_user_id: str = Depends(get_current_user)):
+    db = get_db()
+    await stop_user_hunt(current_user_id, db=db)
+    return {"status": "stopped", "message": "Active hunt stopped successfully"}
+
 @router.post("/api/hunt/start")
 async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_current_user)):
     db = get_db()
     main_loop = asyncio.get_running_loop()
+    
+    # Clean up any previously active hunt for this user
+    await stop_user_hunt(current_user_id, db=db)
     
     # Save the full hunt parameters to the user's MongoDB document
     preferences = {
@@ -101,6 +141,14 @@ async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_
     result = await db.hunt_sessions.insert_one(hunt_doc)
     hunt_id = str(result.inserted_id)
     
+    # Cancellation event for this hunt
+    stop_event = threading.Event()
+    user_active_hunts[current_user_id] = {
+        "stop_event": stop_event,
+        "job_id": job_id,
+        "hunt_id": hunt_id
+    }
+    
     def background_search():
         count = 0
         
@@ -112,13 +160,16 @@ async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_
             await db.companies.insert_one(doc)
 
         async def update_session():
+            session_status = "stopped" if stop_event.is_set() else "done"
             await db.hunt_sessions.update_one(
                 {"_id": ObjectId(hunt_id)},
-                {"$set": {"status": "done"}}
+                {"$set": {"status": session_status}}
             )
 
         def on_result(company):
             nonlocal count
+            if stop_event.is_set():
+                return
             if count < request.max_results:
                 company_id = str(uuid.uuid4())
                 company["id"] = company_id
@@ -143,13 +194,19 @@ async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_
                     "type": company.get("type", "job_listing" if request.mode == "job_listings" else "cold_outreach")
                 }))
                 
+                if stop_event.is_set():
+                    return
                 hunt_queues[job_id].put(company)
                 count += 1
 
                 # Start background enrichment without blocking the stream
                 def run_enrichment(comp_dict, comp_id):
+                    if stop_event.is_set():
+                        return
                     try:
                         enriched = enrich_company(comp_dict)
+                        if stop_event.is_set():
+                            return
                         # Save enriched fields to MongoDB
                         async def update_db_company():
                             await db.companies.update_one(
@@ -164,7 +221,7 @@ async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_
                         run_db_call(update_db_company())
                         
                         # Emit SSE event only if any enrichment found
-                        if (enriched.get("website") or enriched.get("hr_email") or 
+                        if not stop_event.is_set() and (enriched.get("website") or enriched.get("hr_email") or 
                             enriched.get("career_page") or enriched.get("company_description")):
                             enrich_event = {
                                 "event": "company_enriched",
@@ -184,7 +241,7 @@ async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_
         try:
             if request.mode == "job_listings":
                 listing_agent = JobListingAgent()
-                listing_agent.search_stream(request.role, request.location, resume_summary_text, on_result)
+                listing_agent.search_stream(request.role, request.location, resume_summary_text, on_result, stop_event=stop_event)
             else:
                 search_agent = SearchAgent()
                 search_agent.search_stream(
@@ -193,14 +250,20 @@ async def start_hunt(request: SearchRequest, current_user_id: str = Depends(get_
                     resume_summary_text, 
                     on_result, 
                     company_type=request.company_type, 
-                    company_size=request.company_size
+                    company_size=request.company_size,
+                    stop_event=stop_event
                 )
         except Exception as e:
             print(f"Background search error: {e}")
         finally:
-            run_db_call(update_session())
-            hunt_queues[job_id].put({"status": "done"})
-
+            try:
+                run_db_call(update_session())
+            except Exception:
+                pass
+            hunt_queues[job_id].put({"status": "done", "stopped": stop_event.is_set()})
+            # Remove from active hunts if this exact session is still the registered one
+            if user_active_hunts.get(current_user_id, {}).get("job_id") == job_id:
+                user_active_hunts.pop(current_user_id, None)
 
     thread = threading.Thread(target=background_search)
     thread.start()

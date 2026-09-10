@@ -1,11 +1,11 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { a as getActiveResume, c as getHuntPreferences, d as sendApplication, f as startHunt, i as generateForCompany, m as uploadResume, u as getStatus } from "./client-D0aiy5F6.mjs";
+import { a as getActiveResume, d as getStatus, f as sendApplication, g as uploadResume, i as generateForCompany, l as getHuntPreferences, m as stopActiveHunt, p as startHunt } from "./client-Y2hCthtK.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-import { n as useAuth } from "./AuthContext-Dlw7MGTB.mjs";
-import { t as ProtectedRoute } from "./ProtectedRoute-W1osNBCA.mjs";
+import { n as useAuth } from "./AuthContext-C3Te5Hds.mjs";
+import { t as ProtectedRoute } from "./ProtectedRoute-DArwm_QP.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
 import { C as Bold, f as List, p as Italic, t as X } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/hunt-eibONViJ.js
+//#region node_modules/.nitro/vite/services/ssr/assets/hunt-BYAl29IJ.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function RichTextEditor({ value, onChange, placeholder, className = "", minHeight = "150px" }) {
@@ -172,6 +172,20 @@ function HuntPage() {
 	const [popupCardId, setPopupCardId] = (0, import_react.useState)(null);
 	const [showResetModal, setShowResetModal] = (0, import_react.useState)(false);
 	const indexRef = (0, import_react.useRef)(0);
+	const activeGenerationsRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
+	const abortAllGenerations = () => {
+		activeGenerationsRef.current.forEach((controller) => {
+			try {
+				controller.abort();
+			} catch (e) {}
+		});
+		activeGenerationsRef.current.clear();
+	};
+	(0, import_react.useEffect)(() => {
+		return () => {
+			abortAllGenerations();
+		};
+	}, []);
 	(0, import_react.useEffect)(() => {
 		localStorage.setItem("agentapply_hunt_state", JSON.stringify(cards));
 	}, [cards]);
@@ -220,8 +234,12 @@ function HuntPage() {
 		});
 		setPopupCardId(null);
 		updateCard(id, { status: "generating" });
+		if (activeGenerationsRef.current.has(id)) activeGenerationsRef.current.get(id)?.abort();
+		const controller = new AbortController();
+		activeGenerationsRef.current.set(id, controller);
 		try {
-			const result = await generateForCompany(String(id), instructions || void 0);
+			const result = await generateForCompany(String(id), instructions || void 0, controller.signal);
+			activeGenerationsRef.current.delete(id);
 			updateCard(id, {
 				status: "ready",
 				coverLetter: result.cover_letter || "",
@@ -231,7 +249,9 @@ function HuntPage() {
 				llm_provider: result.llm_provider || "unknown"
 			});
 		} catch (error) {
+			activeGenerationsRef.current.delete(id);
 			const e = error;
+			if (e?.name === "AbortError" || e?.message?.includes("aborted")) return;
 			toast.error(`Generation failed: ${e.message}`);
 			updateCard(id, { status: "searching" });
 		}
@@ -267,6 +287,8 @@ function HuntPage() {
 		}
 	};
 	const handleReset = () => {
+		stopActiveHunt();
+		abortAllGenerations();
 		localStorage.removeItem("agentapply_hunt_state");
 		localStorage.removeItem("agentapply_hunt_role");
 		localStorage.removeItem("agentapply_hunt_location");
@@ -280,6 +302,10 @@ function HuntPage() {
 	const handleStart = async () => {
 		if (isStarting) return;
 		setIsStarting(true);
+		stopActiveHunt();
+		abortAllGenerations();
+		setCards([]);
+		indexRef.current = 0;
 		try {
 			const res = await startHunt(brief.targetRole, brief.location || "Remote", 10, {
 				mode: brief.mode,
@@ -934,9 +960,9 @@ function GeneratingCard({ card, onSkip, index }) {
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				onClick: () => onSkip(card.id),
-				className: "absolute top-4 right-4 text-mutedtext hover:text-cream opacity-0 group-hover:opacity-100 transition-opacity",
-				title: "Abort generation",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 14 })
+				className: "absolute top-4 right-4 text-mutedtext hover:text-cream opacity-60 hover:opacity-100 transition-opacity p-1",
+				title: "Cancel generation",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 16 })
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "mb-3 flex items-start justify-between gap-2 pr-5",

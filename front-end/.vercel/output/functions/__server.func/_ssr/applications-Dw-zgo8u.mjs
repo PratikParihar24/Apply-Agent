@@ -1,10 +1,10 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { n as deleteApplication, p as updateApplicationStatus, s as getApplications, t as checkReplies } from "./client-D0aiy5F6.mjs";
+import { c as getApplications, h as updateApplicationStatus, n as deleteApplication, s as getApplicationDetail, t as checkReplies } from "./client-Y2hCthtK.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-import { t as ProtectedRoute } from "./ProtectedRoute-W1osNBCA.mjs";
+import { t as ProtectedRoute } from "./ProtectedRoute-DArwm_QP.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
 import { D as CircleCheckBig, O as CircleAlert, S as Calendar, T as OctagonX, d as Mail, g as Eye, h as FileText, i as Trash2, l as RefreshCw, t as X, v as ExternalLink, w as Sparkles, y as Cpu } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/applications-DxcfX7BW.js
+//#region node_modules/.nitro/vite/services/ssr/assets/applications-Dw-zgo8u.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function ApplicationsPageWrapper() {
@@ -43,28 +43,55 @@ var statusBadges = {
 	}
 };
 function ApplicationsPage() {
-	const [applications, setApplications] = (0, import_react.useState)([]);
-	const [loading, setLoading] = (0, import_react.useState)(true);
+	const [applications, setApplications] = (0, import_react.useState)(() => {
+		if (typeof window !== "undefined" && window.sessionStorage) {
+			const cached = sessionStorage.getItem("cache_applications");
+			if (cached) try {
+				return JSON.parse(cached);
+			} catch (e) {}
+		}
+		return [];
+	});
+	const [loading, setLoading] = (0, import_react.useState)(() => applications.length === 0);
 	const [polling, setPolling] = (0, import_react.useState)(false);
 	const [deletingId, setDeletingId] = (0, import_react.useState)(null);
 	const [selectedApp, setSelectedApp] = (0, import_react.useState)(null);
+	const handleSelectApp = async (app) => {
+		setSelectedApp(app);
+		if (!app.cover_letter && !app.tailored_resume) try {
+			const fullDetail = await getApplicationDetail(app._id);
+			if (fullDetail) {
+				setSelectedApp(fullDetail);
+				setApplications((prev) => prev.map((a) => a._id === app._id ? {
+					...a,
+					...fullDetail
+				} : a));
+			}
+		} catch (e) {
+			console.error("Failed to load application detail", e);
+		}
+	};
 	const fetchApps = async (silent = false) => {
-		if (!silent) setLoading(true);
+		if (!silent && applications.length === 0) setLoading(true);
 		try {
 			const data = await getApplications();
 			setApplications(data);
+			if (typeof window !== "undefined" && window.sessionStorage) sessionStorage.setItem("cache_applications", JSON.stringify(data));
 			if (selectedApp) {
 				const updated = data.find((a) => a._id === selectedApp._id);
-				if (updated) setSelectedApp(updated);
+				if (updated) setSelectedApp((prev) => prev ? {
+					...updated,
+					...prev
+				} : updated);
 			}
 		} catch (e) {
-			toast.error(`Failed to fetch applications: ${e.message || e}`);
+			if (!silent) toast.error(`Failed to fetch applications: ${e.message || e}`);
 		} finally {
 			setLoading(false);
 		}
 	};
 	(0, import_react.useEffect)(() => {
-		fetchApps();
+		fetchApps(applications.length > 0);
 	}, []);
 	const handleStatusChange = async (appId, companyId, newStatus) => {
 		try {
@@ -227,7 +254,7 @@ function ApplicationsPage() {
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 											className: "px-6 py-4 font-bold text-cream",
 											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-												onClick: () => setSelectedApp(app),
+												onClick: () => handleSelectApp(app),
 												className: "hover:underline text-left font-bold text-cream focus:outline-none transition-all hover:text-terracotta",
 												children: app.company_name
 											})
@@ -261,7 +288,7 @@ function ApplicationsPage() {
 												className: "flex items-center justify-end gap-3",
 												children: [
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-														onClick: () => setSelectedApp(app),
+														onClick: () => handleSelectApp(app),
 														className: "text-mutedtext hover:text-cream transition-colors p-1",
 														title: "View details",
 														children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { size: 16 })
@@ -320,7 +347,7 @@ function ApplicationsPage() {
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
 										className: "font-bold text-cream text-base",
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											onClick: () => setSelectedApp(app),
+											onClick: () => handleSelectApp(app),
 											className: "hover:underline text-left font-bold text-cream focus:outline-none transition-all hover:text-terracotta",
 											children: app.company_name
 										})

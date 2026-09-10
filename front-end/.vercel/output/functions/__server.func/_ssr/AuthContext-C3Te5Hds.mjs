@@ -1,7 +1,7 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { t as apiCall } from "./apiClient-D7buwDVF.mjs";
+import { n as apiCall } from "./apiClient-Bq4Efb_x.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/AuthContext-Dlw7MGTB.js
+//#region node_modules/.nitro/vite/services/ssr/assets/AuthContext-C3Te5Hds.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var AuthContext = (0, import_react.createContext)(void 0);
@@ -29,6 +29,7 @@ var AuthProvider = ({ children }) => {
 				if (storedUser) try {
 					setUser(JSON.parse(storedUser));
 				} catch (e) {}
+				setLoading(false);
 				try {
 					const userData = await apiCall("/api/auth/me", { method: "GET" });
 					const localPrefs = localStorage.getItem("user_preferences");
@@ -38,11 +39,10 @@ var AuthProvider = ({ children }) => {
 					setUser(userData);
 					localStorage.setItem("user", JSON.stringify(userData));
 				} catch (error) {
-					console.error("Auth initialization failed, clearing token", error);
+					console.error("Auth background validation failed, clearing token", error);
 					logout();
 				}
-			}
-			setLoading(false);
+			} else setLoading(false);
 		};
 		initializeAuth();
 	}, []);

@@ -1,12 +1,12 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { o as getAnalytics } from "./client-D0aiy5F6.mjs";
+import { o as getAnalytics } from "./client-Y2hCthtK.mjs";
 import { a as require_jsx_runtime, o as require_react, r as QueryClientProvider } from "../_libs/react+tanstack__react-query.mjs";
-import { n as useAuth, t as AuthProvider } from "./AuthContext-Dlw7MGTB.mjs";
+import { n as useAuth, t as AuthProvider } from "./AuthContext-C3Te5Hds.mjs";
 import { N as useNavigate, P as useRouter, c as HeadContent, d as Outlet, f as lazyRouteComponent, h as Link, m as createRootRouteWithContext, p as createFileRoute, s as Scripts, u as createRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as toast, t as Toaster } from "../_libs/sonner.mjs";
 import { D as CircleCheckBig, b as ChevronDown, d as Mail, l as RefreshCw, n as User, o as Settings, r as TrendingUp, s as Server, u as Percent, w as Sparkles, x as Check } from "../_libs/lucide-react.mjs";
 import { n as QueryClient } from "../_libs/tanstack__query-core.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-D-AoteRf.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-DkIfwmVl.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var styles_default = "/assets/styles-Bh11ceEQ.css";
@@ -320,7 +320,7 @@ function LLMDropdown() {
 	const [isOpen, setIsOpen] = (0, import_react.useState)(false);
 	const fetchStatus = async () => {
 		try {
-			const { apiCall } = await import("./apiClient-D7buwDVF.mjs").then((n) => n.n).then((n) => n.n);
+			const { apiCall } = await import("./apiClient-Bq4Efb_x.mjs").then((n) => n.r).then((n) => n.r);
 			setStatus(await apiCall("/api/llm/status"));
 		} catch (e) {
 			setStatus({ type: "error" });
@@ -340,7 +340,7 @@ function LLMDropdown() {
 		}));
 		setIsOpen(false);
 		try {
-			const { apiCall } = await import("./apiClient-D7buwDVF.mjs").then((n) => n.n).then((n) => n.n);
+			const { apiCall } = await import("./apiClient-Bq4Efb_x.mjs").then((n) => n.r).then((n) => n.r);
 			await apiCall("/api/settings", {
 				method: "PUT",
 				body: JSON.stringify({ preferred_llm: provider })
@@ -714,11 +714,11 @@ function RootComponent() {
 		}) }) })
 	});
 }
-var $$splitComponentImporter$7 = () => import("./settings-CPDySHrX.mjs");
+var $$splitComponentImporter$7 = () => import("./settings-CAaGaFuK.mjs");
 var Route$8 = createFileRoute("/settings")({ component: lazyRouteComponent($$splitComponentImporter$7, "component") });
-var $$splitComponentImporter$6 = () => import("./register-BgPWEvTD.mjs");
+var $$splitComponentImporter$6 = () => import("./register-CEe-EflP.mjs");
 var Route$7 = createFileRoute("/register")({ component: lazyRouteComponent($$splitComponentImporter$6, "component") });
-var $$splitComponentImporter$5 = () => import("./profile-C2CuTf9E.mjs");
+var $$splitComponentImporter$5 = () => import("./profile-CeOiPKM1.mjs");
 var Route$6 = createFileRoute("/profile")({
 	head: () => ({ meta: [{ title: "Profile — Agent Apply" }, {
 		name: "description",
@@ -726,9 +726,9 @@ var Route$6 = createFileRoute("/profile")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$5, "component")
 });
-var $$splitComponentImporter$4 = () => import("./login-adUjuzH5.mjs");
+var $$splitComponentImporter$4 = () => import("./login-DQTWzSqg.mjs");
 var Route$5 = createFileRoute("/login")({ component: lazyRouteComponent($$splitComponentImporter$4, "component") });
-var $$splitComponentImporter$3 = () => import("./hunt-eibONViJ.mjs");
+var $$splitComponentImporter$3 = () => import("./hunt-BYAl29IJ.mjs");
 var Route$4 = createFileRoute("/hunt")({
 	head: () => ({ meta: [{ title: "My Hunt — Agent Apply" }, {
 		name: "description",
@@ -736,7 +736,7 @@ var Route$4 = createFileRoute("/hunt")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$3, "component")
 });
-var $$splitComponentImporter$2 = () => import("./feedback-CC_KDiPr.mjs");
+var $$splitComponentImporter$2 = () => import("./feedback-e1SrqhuL.mjs");
 var Route$3 = createFileRoute("/feedback")({
 	head: () => ({ meta: [{ title: "Feedback — Agent Apply" }, {
 		name: "description",
@@ -744,7 +744,7 @@ var Route$3 = createFileRoute("/feedback")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$2, "component")
 });
-var $$splitComponentImporter$1 = () => import("./community-CFs1KgMW.mjs");
+var $$splitComponentImporter$1 = () => import("./community-BP20A4QR.mjs");
 var Route$2 = createFileRoute("/community")({
 	head: () => ({ meta: [{ title: "Community — Agent Apply" }, {
 		name: "description",
@@ -752,7 +752,7 @@ var Route$2 = createFileRoute("/community")({
 	}] }),
 	component: lazyRouteComponent($$splitComponentImporter$1, "component")
 });
-var $$splitComponentImporter = () => import("./applications-DxcfX7BW.mjs");
+var $$splitComponentImporter = () => import("./applications-Dw-zgo8u.mjs");
 var Route$1 = createFileRoute("/applications")({
 	head: () => ({ meta: [{ title: "Applications — Agent Apply" }, {
 		name: "description",
@@ -862,21 +862,31 @@ var statusConfig = {
 };
 function Home() {
 	const { user } = useAuth();
-	const [analytics, setAnalytics] = (0, import_react.useState)(null);
-	const [loading, setLoading] = (0, import_react.useState)(true);
-	const fetchAnalytics = async () => {
+	const [analytics, setAnalytics] = (0, import_react.useState)(() => {
+		if (typeof window !== "undefined" && window.sessionStorage) {
+			const cached = sessionStorage.getItem("cache_analytics");
+			if (cached) try {
+				return JSON.parse(cached);
+			} catch (e) {}
+		}
+		return null;
+	});
+	const [loading, setLoading] = (0, import_react.useState)(() => !analytics);
+	const fetchAnalytics = async (silent = false) => {
 		if (!user) return;
-		setLoading(true);
+		if (!silent) setLoading(true);
 		try {
-			setAnalytics(await getAnalytics());
+			const data = await getAnalytics();
+			setAnalytics(data);
+			if (typeof window !== "undefined" && window.sessionStorage) sessionStorage.setItem("cache_analytics", JSON.stringify(data));
 		} catch (e) {
-			toast.error(`Failed to load analytics: ${e.message || e}`);
+			if (!silent) toast.error(`Failed to load analytics: ${e.message || e}`);
 		} finally {
 			setLoading(false);
 		}
 	};
 	(0, import_react.useEffect)(() => {
-		if (user) fetchAnalytics();
+		if (user) fetchAnalytics(Boolean(analytics));
 	}, [user]);
 	if (user) {
 		const activePipeline = analytics ? analytics.total_applications - (analytics.by_status.rejected + analytics.by_status.failed) : 0;
@@ -900,7 +910,7 @@ function Home() {
 							". Here is your application health at a glance."
 						]
 					})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						onClick: fetchAnalytics,
+						onClick: () => fetchAnalytics(),
 						disabled: loading,
 						className: "flex items-center gap-2 rounded-card border border-cardborder bg-cardbg px-4 py-2 text-xs font-bold uppercase tracking-wider text-cream hover:bg-cardbg-hover transition-colors btn-ripple",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, {

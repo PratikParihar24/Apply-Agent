@@ -1,5 +1,5 @@
-import { t as apiCall } from "./apiClient-D7buwDVF.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/client-D0aiy5F6.js
+import { n as apiCall, t as BASE_URL } from "./apiClient-Bq4Efb_x.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/client-Y2hCthtK.js
 var uploadResume$1 = async (file) => {
 	console.log("Mock uploadResume called with file:", file);
 	return new Promise((resolve) => setTimeout(() => resolve({
@@ -145,8 +145,23 @@ var getHuntPreferences = async () => {
 	if (USE_MOCK) return {};
 	return apiCall("/api/hunt/preferences", { method: "GET" });
 };
+var activeEventSource = null;
+var stopActiveHunt = async () => {
+	if (activeEventSource) {
+		try {
+			activeEventSource.close();
+		} catch (e) {
+			console.error("Failed to close EventSource:", e);
+		}
+		activeEventSource = null;
+	}
+	if (!USE_MOCK) try {
+		await apiCall("/api/hunt/stop", { method: "POST" });
+	} catch (e) {}
+};
 var startHunt = async (role, location, maxResults, options, onCompany, onDone) => {
 	if (USE_MOCK) return startHunt$1(role, location, maxResults, onCompany);
+	await stopActiveHunt();
 	const { job_id, hunt_id } = await apiCall("/api/hunt/start", {
 		method: "POST",
 		body: JSON.stringify({
@@ -157,8 +172,9 @@ var startHunt = async (role, location, maxResults, options, onCompany, onDone) =
 		})
 	});
 	const token = localStorage.getItem("access_token");
-	const streamUrl = `http://localhost:8000/api/hunt/stream/${job_id}${token ? `?token=${token}` : ""}`;
+	const streamUrl = `${BASE_URL}/api/hunt/stream/${job_id}${token ? `?token=${token}` : ""}`;
 	const eventSource = new EventSource(streamUrl);
+	activeEventSource = eventSource;
 	eventSource.onmessage = (event) => {
 		const dataStr = event.data;
 		if (!dataStr) return;
@@ -166,6 +182,7 @@ var startHunt = async (role, location, maxResults, options, onCompany, onDone) =
 			const company = JSON.parse(dataStr);
 			if (company.status === "done") {
 				eventSource.close();
+				if (activeEventSource === eventSource) activeEventSource = null;
 				if (onDone) onDone();
 			} else if (onCompany) onCompany(company);
 		} catch (e) {
@@ -175,6 +192,7 @@ var startHunt = async (role, location, maxResults, options, onCompany, onDone) =
 	eventSource.onerror = (err) => {
 		console.error("EventSource failed:", err);
 		eventSource.close();
+		if (activeEventSource === eventSource) activeEventSource = null;
 		if (onDone) onDone();
 	};
 	return {
@@ -183,10 +201,11 @@ var startHunt = async (role, location, maxResults, options, onCompany, onDone) =
 		hunt_id
 	};
 };
-var generateForCompany = async (companyId, custom_instructions) => {
+var generateForCompany = async (companyId, custom_instructions, signal) => {
 	if (USE_MOCK) return generateForCompany$1(companyId);
 	return apiCall(`/api/generate/${companyId}`, {
 		method: "POST",
+		signal,
 		body: custom_instructions ? JSON.stringify({ custom_instructions }) : void 0
 	});
 };
@@ -207,9 +226,13 @@ var getSettings = async () => {
 var deleteSettingsField = async (fieldName) => {
 	return apiCall(`/api/settings/field/${fieldName}`, { method: "DELETE" });
 };
-var getApplications = async () => {
+var getApplications = async (full = false) => {
 	if (USE_MOCK) return getApplications$1();
-	return apiCall("/api/applications", { method: "GET" });
+	return apiCall(`/api/applications${full ? "?full=true" : ""}`, { method: "GET" });
+};
+var getApplicationDetail = async (applicationId) => {
+	if (USE_MOCK) return getApplications$1().then((apps) => apps.find((a) => a._id === applicationId));
+	return apiCall(`/api/applications/detail/${applicationId}`, { method: "GET" });
 };
 var updateApplicationStatus = async (companyId, status) => {
 	if (USE_MOCK) return {
@@ -241,4 +264,4 @@ var getAnalytics = async () => {
 	return apiCall("/api/analytics", { method: "GET" });
 };
 //#endregion
-export { getActiveResume as a, getHuntPreferences as c, sendApplication as d, startHunt as f, generateForCompany as i, getSettings as l, uploadResume as m, deleteApplication as n, getAnalytics as o, updateApplicationStatus as p, deleteSettingsField as r, getApplications as s, checkReplies as t, getStatus as u };
+export { getActiveResume as a, getApplications as c, getStatus as d, sendApplication as f, uploadResume as g, updateApplicationStatus as h, generateForCompany as i, getHuntPreferences as l, stopActiveHunt as m, deleteApplication as n, getAnalytics as o, startHunt as p, deleteSettingsField as r, getApplicationDetail as s, checkReplies as t, getSettings as u };

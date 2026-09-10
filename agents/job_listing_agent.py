@@ -68,7 +68,9 @@ class JobListingAgent:
                 locations.append("india")
         return locations
 
-    def search_rss(self, role: str, location: str, resume_summary_text: str, on_result_callback) -> None:
+    def search_rss(self, role: str, location: str, resume_summary_text: str, on_result_callback, stop_event=None) -> None:
+        if stop_event and stop_event.is_set():
+            return
         role_encoded = urllib.parse.quote(role)
         loc_encoded = urllib.parse.quote(location)
         role_slug = self._slugify(role)
@@ -95,6 +97,8 @@ class JobListingAgent:
         }
 
         def fetch_feed(source_name, feed_url):
+            if stop_event and stop_event.is_set():
+                return source_name, []
             try:
                 headers = {
                     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/115.0.0.0'
@@ -110,8 +114,12 @@ class JobListingAgent:
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(feeds)) as executor:
             future_to_feed = {executor.submit(fetch_feed, name, url): name for name, url in feeds.items()}
             for future in concurrent.futures.as_completed(future_to_feed):
+                if stop_event and stop_event.is_set():
+                    break
                 source, entries = future.result()
                 for entry in entries:
+                    if stop_event and stop_event.is_set():
+                        break
                     link = entry.get("link", "")
                     if not link or link in self.seen_links:
                         continue
@@ -148,7 +156,9 @@ class JobListingAgent:
                     result["score"] = self.shortlister._quick_score(result, resume_summary_text)
                     on_result_callback(result)
 
-    def search_scrape(self, role: str, location: str, resume_summary_text: str, on_result_callback) -> None:
+    def search_scrape(self, role: str, location: str, resume_summary_text: str, on_result_callback, stop_event=None) -> None:
+        if stop_event and stop_event.is_set():
+            return
         role_slug = self._slugify(role)
         loc_slug = self._slugify(location)
 
@@ -158,6 +168,8 @@ class JobListingAgent:
 
         # Concurrently execute scrapers to eliminate 20-40s sequential waiting
         def scrape_naukri():
+            if stop_event and stop_event.is_set():
+                return
             try:
                 naukri_url = f"https://www.naukri.com/{role_slug}-jobs-in-{loc_slug}"
                 response = requests.get(naukri_url, headers=headers, timeout=4)
@@ -166,6 +178,8 @@ class JobListingAgent:
                     job_elements = soup.find_all("article", class_=lambda x: x and "jobTuple" in x) or \
                                    soup.find_all("div", class_=lambda x: x and "job-container" in x)
                     for job in job_elements[:8]:
+                        if stop_event and stop_event.is_set():
+                            break
                         title_elem = job.find(class_=lambda x: x and ("title" in x or "job-title" in x))
                         company_elem = job.find(class_=lambda x: x and ("company" in x or "org" in x))
                         desc_elem = job.find(class_=lambda x: x and ("desc" in x or "job-description" in x))
@@ -201,15 +215,20 @@ class JobListingAgent:
                 print(f"Warning: Naukri scrape failed: {e}")
 
         def scrape_shine():
+            if stop_event and stop_event.is_set():
+                return
             try:
-                shine_url = f"https://www.shine.com/job-search/{role_slug}-jobs-in-{loc_slug}/"
+                shine_url = f"https://www.shine.com/job-search/{role_slug}-jobs-in-{loc_slug}"
                 response = requests.get(shine_url, headers=headers, timeout=4)
                 if response.status_code == 200:
                     soup = BeautifulSoup(response.text, "html.parser")
-                    job_elements = soup.find_all("div", class_=lambda x: x and ("jobCard" in x or "parentClass" in x))
+                    job_elements = soup.find_all("div", class_=lambda x: x and "jobCard" in x) or \
+                                   soup.find_all("li", class_=lambda x: x and "search_listing" in x)
                     for job in job_elements[:8]:
-                        title_elem = job.find("h2") or job.find(class_=lambda x: x and "job_title" in x)
-                        company_elem = job.find(class_=lambda x: x and ("company" in x or "org" in x))
+                        if stop_event and stop_event.is_set():
+                            break
+                        title_elem = job.find("h2") or job.find("a")
+                        company_elem = job.find("span", class_=lambda x: x and "company" in x.lower())
                         
                         job_title = title_elem.get_text().strip() if title_elem else role
                         company = company_elem.get_text().strip() if company_elem else "Unknown Company"
@@ -229,7 +248,7 @@ class JobListingAgent:
                             "company": company,
                             "location": location,
                             "apply_url": apply_url,
-                            "description": f"Job opening for {job_title} at {company} on Shine.",
+                            "description": f"Job opening for {job_title} at {company}.",
                             "hr_email": "",
                             "website": "",
                             "published": ""
@@ -241,15 +260,19 @@ class JobListingAgent:
                 print(f"Warning: Shine scrape failed: {e}")
 
         def scrape_foundit():
+            if stop_event and stop_event.is_set():
+                return
             try:
-                foundit_url = f"https://www.foundit.in/srp/results?query={urllib.parse.quote(role)}&location={urllib.parse.quote(location)}"
+                foundit_url = f"https://www.foundit.in/srp/results?query={urllib.parse.quote(role)}&locations={urllib.parse.quote(location)}"
                 response = requests.get(foundit_url, headers=headers, timeout=4)
                 if response.status_code == 200:
                     soup = BeautifulSoup(response.text, "html.parser")
-                    job_elements = soup.find_all("div", class_=lambda x: x and ("card" in x or "job-apply" in x))
+                    job_elements = soup.find_all("div", class_=lambda x: x and "srpResultCard" in x)
                     for job in job_elements[:8]:
-                        title_elem = job.find(class_=lambda x: x and "title" in x)
-                        company_elem = job.find(class_=lambda x: x and "company" in x)
+                        if stop_event and stop_event.is_set():
+                            break
+                        title_elem = job.find("div", class_=lambda x: x and "jobTitle" in x)
+                        company_elem = job.find("div", class_=lambda x: x and "companyName" in x)
                         
                         job_title = title_elem.get_text().strip() if title_elem else role
                         company = company_elem.get_text().strip() if company_elem else "Unknown Company"
@@ -269,7 +292,7 @@ class JobListingAgent:
                             "company": company,
                             "location": location,
                             "apply_url": apply_url,
-                            "description": f"Job opening for {job_title} at {company} on Foundit.",
+                            "description": f"Job opening for {job_title} at {company} on foundit.",
                             "hr_email": "",
                             "website": "",
                             "published": ""
@@ -281,13 +304,17 @@ class JobListingAgent:
                 print(f"Warning: Foundit scrape failed: {e}")
 
         def scrape_internshala():
+            if stop_event and stop_event.is_set():
+                return
             try:
                 internshala_url = f"https://internshala.com/jobs/{role_slug}-jobs-in-{loc_slug}/"
                 response = requests.get(internshala_url, headers=headers, timeout=4)
                 if response.status_code == 200:
                     soup = BeautifulSoup(response.text, "html.parser")
-                    job_elements = soup.find_all("div", class_=lambda x: x and ("container-fluid" in x or "individual_internship" in x))
+                    job_elements = soup.find_all("div", class_=lambda x: x and "individual_internship" in x)
                     for job in job_elements[:8]:
+                        if stop_event and stop_event.is_set():
+                            break
                         title_elem = job.find("h3", class_=lambda x: x and "job-internship-title" in x)
                         company_elem = job.find("a", class_=lambda x: x and "company-name" in x)
                         
@@ -329,19 +356,25 @@ class JobListingAgent:
             ]
             concurrent.futures.wait(tasks, timeout=6)
 
-    def search_stream(self, role: str, location: str, resume_summary_text: str, on_result_callback) -> None:
+    def search_stream(self, role: str, location: str, resume_summary_text: str, on_result_callback, stop_event=None) -> None:
         """Unified method that runs RSS then scrape, buffers, prioritizes Indian sources, and streams."""
         results_buffer = []
 
         def local_callback(res):
+            if stop_event and stop_event.is_set():
+                return
             results_buffer.append(res)
 
         locations_to_try = self._get_expanded_locations(location)
         for loc in locations_to_try:
+            if stop_event and stop_event.is_set():
+                break
             results_buffer.clear()
-            self.search_rss(role, loc, resume_summary_text, local_callback)
-            self.search_scrape(role, loc, resume_summary_text, local_callback)
-            if len(results_buffer) >= 3:
+            self.search_rss(role, loc, resume_summary_text, local_callback, stop_event=stop_event)
+            if stop_event and stop_event.is_set():
+                break
+            self.search_scrape(role, loc, resume_summary_text, local_callback, stop_event=stop_event)
+            if len(results_buffer) >= 3 or (stop_event and stop_event.is_set()):
                 break
 
         indian_sources = ["naukri_rss", "naukri_scrape", "shine_rss", "shine_scrape", "foundit_scrape", "internshala_scrape"]
@@ -353,4 +386,6 @@ class JobListingAgent:
 
         results_buffer.sort(key=get_priority)
         for r in results_buffer:
+            if stop_event and stop_event.is_set():
+                break
             on_result_callback(r)

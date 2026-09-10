@@ -22,6 +22,27 @@ export const getHuntPreferences = async (): Promise<any> => {
     });
 };
 
+// Track current active EventSource connection
+let activeEventSource: EventSource | null = null;
+
+export const stopActiveHunt = async (): Promise<void> => {
+    if (activeEventSource) {
+        try {
+            activeEventSource.close();
+        } catch (e) {
+            console.error("Failed to close EventSource:", e);
+        }
+        activeEventSource = null;
+    }
+    if (!USE_MOCK) {
+        try {
+            await apiCall("/api/hunt/stop", { method: "POST" });
+        } catch (e) {
+            // Ignore failure if already stopped or network blip
+        }
+    }
+};
+
 export const startHunt = async (
     role: string, 
     location: string, 
@@ -37,6 +58,9 @@ export const startHunt = async (
 ): Promise<any> => {
     if (USE_MOCK) return mockClient.startHunt(role, location, maxResults, onCompany);
 
+    // Stop any existing stream and notify backend to stop before starting new hunt
+    await stopActiveHunt();
+
     const { job_id, hunt_id } = await apiCall("/api/hunt/start", {
         method: "POST",
         body: JSON.stringify({ 
@@ -51,6 +75,7 @@ export const startHunt = async (
     const token = localStorage.getItem("access_token");
     const streamUrl = `${BASE_URL}/api/hunt/stream/${job_id}${token ? `?token=${token}` : ''}`;
     const eventSource = new EventSource(streamUrl);
+    activeEventSource = eventSource;
     
     eventSource.onmessage = (event) => {
         const dataStr = event.data;
@@ -59,6 +84,9 @@ export const startHunt = async (
             const company = JSON.parse(dataStr);
             if (company.status === "done") {
                 eventSource.close();
+                if (activeEventSource === eventSource) {
+                    activeEventSource = null;
+                }
                 if (onDone) onDone();
             } else {
                 if (onCompany) onCompany(company);
@@ -71,17 +99,21 @@ export const startHunt = async (
     eventSource.onerror = (err) => {
         console.error("EventSource failed:", err);
         eventSource.close();
+        if (activeEventSource === eventSource) {
+            activeEventSource = null;
+        }
         if (onDone) onDone();
     };
     
     return { success: true, job_id, hunt_id };
 };
 
-export const generateForCompany = async (companyId: string, custom_instructions?: string): Promise<any> => {
+export const generateForCompany = async (companyId: string, custom_instructions?: string, signal?: AbortSignal): Promise<any> => {
     if (USE_MOCK) return mockClient.generateForCompany(companyId);
 
     return apiCall(`/api/generate/${companyId}`, {
         method: "POST",
+        signal,
         body: custom_instructions ? JSON.stringify({ custom_instructions }) : undefined
     });
 };

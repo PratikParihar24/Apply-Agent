@@ -1,8 +1,8 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-import { n as useAuth } from "./AuthContext-Dlw7MGTB.mjs";
+import { n as useAuth } from "./AuthContext-C3Te5Hds.mjs";
 import { N as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/ProtectedRoute-W1osNBCA.js
+//#region node_modules/.nitro/vite/services/ssr/assets/ProtectedRoute-DArwm_QP.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var ProtectedRoute = ({ children }) => {

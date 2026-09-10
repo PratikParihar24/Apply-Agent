@@ -373,7 +373,7 @@ class SearchAgent:
                     time.sleep(1.5 * (attempt + 1))
         return []
 
-    def search_stream(self, role: str, location: str, resume_summary_text: str, on_result_callback, company_type: str = "any", company_size: str = "any"):
+    def search_stream(self, role: str, location: str, resume_summary_text: str, on_result_callback, company_type: str = "any", company_size: str = "any", stop_event=None):
         """
         Runs parallel queries targeting actual companies with Google CSE -> Bing -> DDGS fallback,
         surgical outreach queries, blocklist filtering, and score boosts.
@@ -381,6 +381,9 @@ class SearchAgent:
         from agents.shortlister_agent import ShortlisterAgent
         import concurrent.futures
         
+        if stop_event and stop_event.is_set():
+            return
+
         COLD_OUTREACH_QUERIES = [
             'site:careers.* "{role}" "{location}"',
             '"{role}" "{location}" (inurl:careers OR inurl:jobs) -site:linkedin.com -site:indeed.com -site:naukri.com -site:glassdoor.com',
@@ -422,9 +425,13 @@ class SearchAgent:
         shortlister = ShortlisterAgent()
         
         def _run_query(query: str):
+            if stop_event and stop_event.is_set():
+                return
             try:
                 results = self._unified_search(query, num=10, location=location)
                 for r in results:
+                    if stop_event and stop_event.is_set():
+                        break
                     url = r.get("link", "")
                     title = r.get("title", "")
                     body = r.get("snippet", "")
@@ -488,6 +495,8 @@ class SearchAgent:
                         }
                         
                         for scored_company in shortlister.shortlist_stream([job_dict], resume_summary_text):
+                            if stop_event and stop_event.is_set():
+                                break
                             on_result_callback(scored_company)
             except Exception as e:
                 print(f"Exception for search query '{query}': {e}")
@@ -495,6 +504,8 @@ class SearchAgent:
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
             futures = []
             for q in queries:
+                if stop_event and stop_event.is_set():
+                    break
                 futures.append(executor.submit(_run_query, q))
                 time.sleep(0.5)
             concurrent.futures.wait(futures)
