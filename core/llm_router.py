@@ -128,8 +128,16 @@ def get_llm(user_settings: dict = None):
     # If everything fails, return None and let the caller handle it safely
     return None, "none"
 
+# In-memory fast cache for LLM info
+_llm_info_cache = {"data": None, "timestamp": 0}
+
 def get_active_llm_info(user_settings: dict = None) -> dict:
     settings = user_settings or {}
+    
+    # If no custom user settings, serve from cache if fresh (within 30 seconds)
+    now = time.time()
+    if not settings and _llm_info_cache["data"] and (now - _llm_info_cache["timestamp"] < 30):
+        return _llm_info_cache["data"]
     
     # Check Ollama
     ollama_url = settings.get("ollama_url") or OLLAMA_BASE_URL or "http://localhost:11434"
@@ -139,17 +147,19 @@ def get_active_llm_info(user_settings: dict = None) -> dict:
     ollama_available = False
     ollama_models = []
     
-    # Skip checking localhost Ollama when deployed to the cloud (Render) to prevent blocking timeouts
-    if not ("RENDER" in os.environ and ("localhost" in ollama_url or "127.0.0.1" in ollama_url)):
-        if check_ollama_cached(ollama_url):
-            try:
-                r = requests.get(f"{ollama_url}/api/tags", timeout=2)
-                if r.status_code == 200:
-                    ollama_available = True
-                    data = r.json()
-                    ollama_models = [m["name"] for m in data.get("models", [])]
-            except:
-                pass
+    # Skip checking localhost Ollama in cloud deployments (Render, Heroku, etc.)
+    is_cloud = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("PORT"))
+    is_local_ollama = "localhost" in ollama_url or "127.0.0.1" in ollama_url
+    
+    if not (is_cloud and is_local_ollama):
+        try:
+            r = requests.get(f"{ollama_url}/api/tags", timeout=0.8)
+            if r.status_code == 200:
+                ollama_available = True
+                data = r.json()
+                ollama_models = [m["name"] for m in data.get("models", [])]
+        except Exception:
+            pass
         
     # Check Gemini
     gemini_key = decrypt(settings.get("gemini_api_key")) if settings.get("gemini_api_key") else None
@@ -176,7 +186,7 @@ def get_active_llm_info(user_settings: dict = None) -> dict:
     elif active_provider == "openrouter":
         active_model = "mistral-7b"
         
-    return {
+    result = {
         "active_provider": active_provider,
         "active_model": active_model,
         "providers": {
@@ -199,3 +209,7 @@ def get_active_llm_info(user_settings: dict = None) -> dict:
             }
         }
     }
+    if not settings:
+        _llm_info_cache["data"] = result
+        _llm_info_cache["timestamp"] = now
+    return result
