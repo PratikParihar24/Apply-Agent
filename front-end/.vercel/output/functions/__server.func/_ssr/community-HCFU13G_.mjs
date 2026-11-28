@@ -1,8 +1,8 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-import { t as ProtectedRoute } from "./ProtectedRoute-DArwm_QP.mjs";
+import { t as ProtectedRoute } from "./ProtectedRoute-BGmbO7yr.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/community-BP20A4QR.js
+//#region node_modules/.nitro/vite/services/ssr/assets/community-HCFU13G_.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function CommunityPage() {

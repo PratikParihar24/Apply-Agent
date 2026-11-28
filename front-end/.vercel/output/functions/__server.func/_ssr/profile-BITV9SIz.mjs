@@ -1,11 +1,11 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { a as getActiveResume } from "./client-Y2hCthtK.mjs";
+import { a as getActiveResume } from "./client-D91hwCyG.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-import { n as useAuth } from "./AuthContext-C3Te5Hds.mjs";
-import { t as ProtectedRoute } from "./ProtectedRoute-DArwm_QP.mjs";
+import { n as useAuth } from "./AuthContext-BjjzYNrU.mjs";
+import { t as ProtectedRoute } from "./ProtectedRoute-BGmbO7yr.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
 import { E as Layers, S as Calendar, h as FileText, l as RefreshCw, w as Sparkles } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/profile-CeOiPKM1.js
+//#region node_modules/.nitro/vite/services/ssr/assets/profile-BITV9SIz.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function ProfilePage() {

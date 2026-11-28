@@ -1,9 +1,9 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { r as deleteSettingsField, u as getSettings } from "./client-Y2hCthtK.mjs";
+import { r as deleteSettingsField, u as getSettings } from "./client-D91hwCyG.mjs";
 import { a as require_jsx_runtime, i as useQueryClient, n as useQuery, o as require_react, t as useMutation } from "../_libs/react+tanstack__react-query.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
 import { _ as EyeOff, a as ShieldAlert, c as Save, g as Eye, i as Trash2, m as Info, t as X } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/settings-CAaGaFuK.js
+//#region node_modules/.nitro/vite/services/ssr/assets/settings-D520cjih.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function SettingsPage() {
@@ -41,7 +41,7 @@ function SettingsPage() {
 	}, [settings]);
 	const saveMutation = useMutation({
 		mutationFn: async (data) => {
-			const { apiCall } = await import("./apiClient-Bq4Efb_x.mjs").then((n) => n.r).then((n) => n.r);
+			const { apiCall } = await import("./apiClient-D9r-SoB9.mjs").then((n) => n.r).then((n) => n.r);
 			return apiCall("/api/settings", {
 				method: "PUT",
 				body: JSON.stringify(data)

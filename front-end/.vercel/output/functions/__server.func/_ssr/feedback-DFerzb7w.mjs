@@ -1,9 +1,9 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { n as apiCall } from "./apiClient-Bq4Efb_x.mjs";
+import { n as apiCall } from "./apiClient-D9r-SoB9.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
 import { N as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/feedback-e1SrqhuL.js
+//#region node_modules/.nitro/vite/services/ssr/assets/feedback-DFerzb7w.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function Feedback() {

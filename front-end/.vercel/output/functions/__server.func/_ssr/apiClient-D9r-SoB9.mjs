@@ -1,6 +1,6 @@
 import { n as __exportAll$1 } from "../_runtime.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/apiClient-Bq4Efb_x.js
-var apiClient_Bq4Efb_x_exports = /* @__PURE__ */ __exportAll$1({
+//#region node_modules/.nitro/vite/services/ssr/assets/apiClient-D9r-SoB9.js
+var apiClient_D9r_SoB9_exports = /* @__PURE__ */ __exportAll$1({
 	n: () => apiCall,
 	r: () => apiClient_exports,
 	t: () => BASE_URL
@@ -19,7 +19,7 @@ var apiClient_exports = /* @__PURE__ */ __exportAll({
 	BASE_URL: () => BASE_URL,
 	apiCall: () => apiCall
 });
-var BASE_URL = "http://localhost:8000";
+var BASE_URL = "https://apply-agent.onrender.com";
 var apiCall = async (endpoint, options = {}) => {
 	const { retries = 2, retryDelay = 500, ...fetchOptions } = options;
 	const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
@@ -52,4 +52,4 @@ var apiCall = async (endpoint, options = {}) => {
 	}
 };
 //#endregion
-export { apiCall as n, apiClient_Bq4Efb_x_exports as r, BASE_URL as t };
+export { apiCall as n, apiClient_D9r_SoB9_exports as r, BASE_URL as t };

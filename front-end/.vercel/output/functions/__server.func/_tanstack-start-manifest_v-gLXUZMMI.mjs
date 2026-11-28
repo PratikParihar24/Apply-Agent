@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-DhnzkNxe.js
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-gLXUZMMI.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/__root.tsx",
@@ -14,72 +14,72 @@ var tsrStartManifest = () => ({ routes: {
 			"/settings"
 		],
 		preloads: [
-			"/assets/index-MMkpxRUN.js",
+			"/assets/index-guVdjlkE.js",
 			"/assets/dist-CJ-kKkzR.js",
-			"/assets/apiClient-CphloDG1.js"
+			"/assets/apiClient-CD42pYpp.js"
 		],
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-MMkpxRUN.js"
+			src: "/assets/index-guVdjlkE.js"
 		} }]
 	},
 	"/applications": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/applications.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/applications-s3_dzUME.js",
-			"/assets/file-text-D6rMTFWi.js",
-			"/assets/trash-2-D6dpjb2U.js",
-			"/assets/x-CIX_Rjv9.js",
-			"/assets/ProtectedRoute-CIUY5-AC.js"
+			"/assets/applications-CL4JDA60.js",
+			"/assets/file-text-DpUpQn53.js",
+			"/assets/trash-2-BhGaCGHC.js",
+			"/assets/x-CjG4XgSn.js",
+			"/assets/ProtectedRoute-DLG8X7kb.js"
 		]
 	},
 	"/community": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/community.tsx",
 		children: void 0,
-		preloads: ["/assets/community-CSoMObhZ.js", "/assets/ProtectedRoute-CIUY5-AC.js"]
+		preloads: ["/assets/community-BB_75gRh.js", "/assets/ProtectedRoute-DLG8X7kb.js"]
 	},
 	"/feedback": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/feedback.tsx",
 		children: void 0,
-		preloads: ["/assets/feedback-C0BTZNpe.js"]
+		preloads: ["/assets/feedback-DUmZbQET.js"]
 	},
 	"/hunt": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/hunt.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/hunt-BAUzAYbS.js",
-			"/assets/x-CIX_Rjv9.js",
-			"/assets/ProtectedRoute-CIUY5-AC.js"
+			"/assets/hunt-B1ZvBZyq.js",
+			"/assets/x-CjG4XgSn.js",
+			"/assets/ProtectedRoute-DLG8X7kb.js"
 		]
 	},
 	"/login": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/login.tsx",
 		children: void 0,
-		preloads: ["/assets/login-Cx6isGpj.js"]
+		preloads: ["/assets/login-Dab_dXsU.js"]
 	},
 	"/profile": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/profile.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/profile-BV48LgLK.js",
-			"/assets/file-text-D6rMTFWi.js",
-			"/assets/ProtectedRoute-CIUY5-AC.js"
+			"/assets/profile-C1Rmfr5Z.js",
+			"/assets/file-text-DpUpQn53.js",
+			"/assets/ProtectedRoute-DLG8X7kb.js"
 		]
 	},
 	"/register": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/register.tsx",
 		children: void 0,
-		preloads: ["/assets/register-l2qJ8oJh.js"]
+		preloads: ["/assets/register-CB19Q6ub.js"]
 	},
 	"/settings": {
 		filePath: "C:/Users/prati/OneDrive/Desktop/Agent-apply/front-end/src/routes/settings.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/settings-uShxQVjQ.js",
-			"/assets/trash-2-D6dpjb2U.js",
-			"/assets/x-CIX_Rjv9.js"
+			"/assets/settings-NngbBkKr.js",
+			"/assets/trash-2-BhGaCGHC.js",
+			"/assets/x-CjG4XgSn.js"
 		]
 	}
 } });

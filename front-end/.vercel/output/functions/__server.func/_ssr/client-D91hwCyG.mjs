@@ -1,5 +1,5 @@
-import { n as apiCall, t as BASE_URL } from "./apiClient-Bq4Efb_x.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/client-Y2hCthtK.js
+import { n as apiCall, t as BASE_URL } from "./apiClient-D9r-SoB9.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/client-D91hwCyG.js
 var uploadResume$1 = async (file) => {
 	console.log("Mock uploadResume called with file:", file);
 	return new Promise((resolve) => setTimeout(() => resolve({
