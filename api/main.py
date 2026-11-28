@@ -47,14 +47,21 @@ import time
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     print(f"ERROR: Unhandled exception processing request {request.method} {request.url.path}: {exc}")
+    origin = request.headers.get("origin") or "*"
     return JSONResponse(
         status_code=500,
+        headers={
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Allow-Methods": "*",
+            "Access-Control-Allow-Headers": "*",
+        },
         content={
             "success": False,
             "error": {
                 "code": "INTERNAL_SERVER_ERROR",
-                "message": "An unexpected error occurred. Please try again or check server logs.",
-                "details": str(exc) if os.getenv("DEBUG") == "true" else None
+                "message": str(exc),
+                "details": str(exc)
             }
         }
     )
