@@ -23,8 +23,6 @@ async def lifespan(app: FastAPI):
     await init_db()
     if not os.getenv("RESEND_API_KEY"):
         print("WARNING: RESEND_API_KEY not set — email sending will fail.")
-    # Warm up SentenceTransformer model asynchronously in background thread
-    asyncio.get_running_loop().run_in_executor(None, get_embedder)
     yield
 
 app = FastAPI(lifespan=lifespan)
