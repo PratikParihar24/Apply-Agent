@@ -90,6 +90,9 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                   <Link to="/applications" onClick={onClose} className={linkCls} activeProps={{ className: activeCls }}>
                     Applications
                   </Link>
+                  <Link to="/settings" onClick={onClose} className={linkCls} activeProps={{ className: activeCls }}>
+                    Settings
+                  </Link>
                 </>
               )}
               <Link to="/feedback" onClick={onClose} className={linkCls} activeProps={{ className: activeCls }}>

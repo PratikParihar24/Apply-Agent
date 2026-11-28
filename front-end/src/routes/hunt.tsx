@@ -618,7 +618,7 @@ function SetupForm({
         </p>
       </div>
 
-      <div className="space-y-5 rounded-column border border-cardborder bg-cardbg p-6">
+      <div className="space-y-5 rounded-column border border-cardborder bg-cardbg p-4 sm:p-6">
         {/* Resume upload */}
         <div>
           <Label>Resume</Label>

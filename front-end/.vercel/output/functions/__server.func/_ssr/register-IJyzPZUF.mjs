@@ -3,7 +3,7 @@ import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tan
 import { n as useAuth } from "./AuthContext-BjjzYNrU.mjs";
 import { N as useNavigate, h as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/register-aeaoaQ5q.js
+//#region node_modules/.nitro/vite/services/ssr/assets/register-IJyzPZUF.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function Register() {
@@ -36,14 +36,14 @@ function Register() {
 		}
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
-		className: "mx-auto flex min-h-[calc(100vh-80px)] max-w-md flex-col justify-center px-6 py-12",
+		className: "mx-auto flex min-h-[calc(100vh-80px)] max-w-md flex-col justify-center px-4 py-8 sm:px-6 sm:py-12",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "rounded-card border border-cardborder bg-cardbg p-8 shadow-[var(--shadow-glow)]",
+			className: "rounded-card border border-cardborder bg-cardbg p-5 sm:p-8 shadow-[var(--shadow-glow)]",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "text-center",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-						className: "text-3xl font-extrabold text-cream",
+						className: "text-2xl sm:text-3xl font-extrabold text-cream",
 						children: "Create Account"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "mt-2 text-xs uppercase tracking-widest text-mutedtext",

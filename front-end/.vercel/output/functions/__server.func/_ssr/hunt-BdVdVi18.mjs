@@ -5,7 +5,7 @@ import { n as useAuth } from "./AuthContext-BjjzYNrU.mjs";
 import { t as ProtectedRoute } from "./ProtectedRoute-BGmbO7yr.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
 import { C as Bold, f as List, p as Italic, t as X } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/hunt-DBesduuM.js
+//#region node_modules/.nitro/vite/services/ssr/assets/hunt-BdVdVi18.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function RichTextEditor({ value, onChange, placeholder, className = "", minHeight = "150px" }) {
@@ -606,7 +606,7 @@ function SetupForm({ brief, setBrief, onStart, onCancel, isStarting = false }) {
 				})
 			]
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "space-y-5 rounded-column border border-cardborder bg-cardbg p-6",
+			className: "space-y-5 rounded-column border border-cardborder bg-cardbg p-4 sm:p-6",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Label, { children: "Resume" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
 					className: "group flex cursor-pointer items-center justify-between gap-3 rounded-card border border-dashed border-cardborder bg-darkbg px-4 py-5 transition-colors hover:border-terracotta hover:bg-cardbg-hover",

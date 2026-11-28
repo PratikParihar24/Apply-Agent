@@ -34,10 +34,10 @@ function Login() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-md flex-col justify-center px-6 py-12">
-      <div className="rounded-card border border-cardborder bg-cardbg p-8 shadow-[var(--shadow-glow)]">
+    <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-md flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="rounded-card border border-cardborder bg-cardbg p-5 sm:p-8 shadow-[var(--shadow-glow)]">
         <div className="text-center">
-          <h2 className="text-3xl font-extrabold text-cream">Welcome Back</h2>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-cream">Welcome Back</h2>
           <p className="mt-2 text-xs uppercase tracking-widest text-mutedtext">
             Enter the hunting ground
           </p>

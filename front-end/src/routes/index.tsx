@@ -295,22 +295,22 @@ function Home() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-6">
-      <section className="flex flex-col items-center pt-24 pb-16 text-center">
+    <main className="mx-auto max-w-7xl px-4 sm:px-6">
+      <section className="flex flex-col items-center pt-16 pb-12 sm:pt-24 sm:pb-16 text-center">
         <span className="mb-6 rounded-full border border-cardborder bg-cardbg px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-sand">
           Terracotta Twilight · v1
         </span>
-        <h1 className="max-w-4xl text-5xl font-extrabold leading-[1.05] tracking-tight text-cream sm:text-6xl md:text-7xl">
+        <h1 className="max-w-4xl text-3xl font-extrabold leading-[1.1] tracking-tight text-cream sm:text-6xl md:text-7xl break-words">
           FINDING CREATIVE<br />
           OPPORTUNITIES,<br />
           <span className="text-terracotta">HUMANISED</span>
         </h1>
-        <p className="mt-8 max-w-2xl text-sm uppercase tracking-[0.25em] text-mutedtext">
-          Where your story meets its stage <span className="mx-2 text-terracotta">|</span> A design‑forward career board
+        <p className="mt-6 sm:mt-8 max-w-2xl text-xs sm:text-sm uppercase tracking-[0.2em] sm:tracking-[0.25em] text-mutedtext leading-relaxed">
+          Where your story meets its stage <span className="mx-1 sm:mx-2 text-terracotta">|</span> A design‑forward career board
         </p>
         <Link
           to="/hunt"
-          className="mt-12 inline-flex items-center gap-2 rounded-card bg-terracotta px-8 py-4 text-sm font-bold uppercase tracking-wider text-darkbg shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.02] hover:shadow-[var(--shadow-glow-strong)]"
+          className="mt-8 sm:mt-12 inline-flex items-center gap-2 rounded-card bg-terracotta px-6 py-3.5 sm:px-8 sm:py-4 text-xs sm:text-sm font-bold uppercase tracking-wider text-darkbg shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.02] hover:shadow-[var(--shadow-glow-strong)]"
         >
           Start Your Hunt →
         </Link>
